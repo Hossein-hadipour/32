@@ -1,0 +1,445 @@
+﻿<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>فرم هوشمند حضور و غیاب</title>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazir-font@v30.0.0/dist/font-face.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <!-- کتابخانه اکسل (نسخه ثابت و قابل اعتماد) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazir-font@v30.0.0/dist/font-face.css');
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Vazir', Tahoma, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 8px; }
+    .container { max-width: 210mm; margin: 8px auto; background: white; border-radius: 14px; overflow: hidden; box-shadow: 0 15px 35px rgba(0,0,0,0.2); font-size: 11.5px; line-height: 1.4; }
+    
+    .header { background: linear-gradient(135deg, #1a5fbf, #00c6ff); color: white; padding: 12px; text-align: center; position: relative; }
+    .header h1 { font-size: 17px; font-weight: bold; }
+    .header p { font-size: 11px; opacity: 0.9; margin-top: 3px; }
+    .logo-print { display: none; text-align: center; margin-bottom: 8px; }
+    .logo-print img { height: 45px; }
+
+    .section { padding: 10px 12px; border-bottom: 1px solid #eee; }
+    .section:last-child { border-bottom: none; }
+    .section-title { font-weight: bold; color: #1a5fbf; margin-bottom: 8px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+    .section-title i { font-size: 16px; }
+
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .info-item label { display: block; font-size: 10px; color: #555; margin-bottom: 2px; }
+    .info-item input, .info-item select { width: 100%; padding: 6px; border: 1px solid #ddd; border-radius: 6px; font-size: 11px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 10.5px; margin: 6px 0; }
+    th { background: #1a5fbf; color: white; padding: 5px 4px; font-weight: bold; font-size: 10px; }
+    td { padding: 3px; text-align: center; border: 1px solid #ddd; }
+    td input[type="text"] { width: 100%; border: none; padding: 2px; font-size: 10px; text-align: center; }
+    td input[type="checkbox"] { transform: scale(1.2); cursor: pointer; }
+    .name-input { font-weight: 500; }
+
+    .tab-buttons { display: flex; gap: 6px; margin-bottom: 10px; }
+    .tab-btn { flex: 1; padding: 8px; background: #f0f0f0; border: none; border-radius: 6px; font-size: 12px; cursor: pointer; transition: all 0.3s; }
+    .tab-btn.active { background: #1a5fbf; color: white; font-weight: bold; }
+
+    .summary { background: #e3f2fd; padding: 8px; border-radius: 8px; margin: 8px 0; font-weight: bold; color: #1a5fbf; text-align: center; font-size: 11px; }
+
+    .signature-pad { border: 2px dashed #aaa; border-radius: 10px; margin: 10px 0; height: 80px; background: #f9f9f9; position: relative; }
+    .signature-pad canvas { width: 100%; height: 100%; border-radius: 8px; background: white; }
+    .clear-sign { position: absolute; top: 4px; left: 4px; background: #ff5c5c; color: white; border: none; padding: 3px 6px; border-radius: 5px; font-size: 9px; cursor: pointer; }
+
+    .actions { display: flex; gap: 8px; padding: 12px; background: #f8f9fa; flex-wrap: wrap; }
+    .btn { flex: 1; min-width: 100px; padding: 10px; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; transition: 0.3s; font-size: 12px; }
+    .btn-primary { background: #1a5fbf; color: white; }
+    .btn-success { background: #28a745; color: white; }
+    .btn-danger { background: #dc3545; color: white; }
+    .btn-warning { background: #ffc107; color: #212529; }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+
+    .shamsi-date { font-size: 10px; color: #666; margin-top: 2px; text-align: center; }
+
+    .footer { text-align: center; font-size: 9px; color: #666; padding: 8px; border-top: 1px dashed #ddd; }
+    .footer strong { color: #1a5fbf; }
+
+    @media print {
+      body { background: white; padding: 0; }
+      .container { margin: 0; border-radius: 0; box-shadow: none; max-width: none; }
+      .logo-print { display: block !important; }
+      .actions, .tab-buttons, .clear-sign, .footer { display: none !important; }
+      .signature-pad { border: 1px solid #000; height: 70px; page-break-inside: avoid; }
+      table { font-size: 9px; }
+      th, td { padding: 2px; }
+      @page { size: A4 portrait; margin: 10mm; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Logo for Print -->
+  <div class="logo-print">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Emblem_of_Iran.svg/800px-Emblem_of_Iran.svg.png" alt="وزارت آموزش و پرورش" />
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <h1>فرم حضور و غیاب و پرداخت</h1>
+    <p>مدرسه/مؤسسه آموزشی آینده</p>
+  </div>
+
+  <!-- Info -->
+  <div class="section">
+    <div class="info-grid">
+      <div class="info-item">
+        <label>نام کلاس</label>
+        <select id="classSelect" onchange="loadClass()"></select>
+      </div>
+      <div class="info-item">
+        <label>تاریخ</label>
+        <input type="date" id="gregorianDate" onchange="updateShamsi()" />
+        <div class="shamsi-date" id="shamsiDate"></div>
+      </div>
+      <div class="info-item">
+        <label>معلم/مدیر</label>
+        <input type="text" id="teacherName" placeholder="نام معلم" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="section">
+    <div class="tab-buttons">
+      <button class="tab-btn active" onclick="showTab('attendance')">حضور و غیاب</button>
+      <button class="tab-btn" onclick="showTab('finance')">مسائل مالی</button>
+    </div>
+  </div>
+
+  <!-- Attendance -->
+  <div id="attendance" class="tab-content">
+    <div class="section">
+      <div class="section-title">حضور و غیاب (۴۰ نفر)</div>
+      <table id="attendanceTable">
+        <thead>
+          <tr><th>ردیف</th><th>نام</th><th>حاضر</th><th>غایب</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <div class="summary">
+        حاضر: <span id="presentCount">0</span> | غایب: <span id="absentCount">0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Finance -->
+  <div id="finance" class="tab-content" style="display:none;">
+    <div class="section">
+      <div class="section-title">پرداخت شهریه و هزینه‌ها</div>
+      <table id="financeTable">
+        <thead>
+          <tr><th>ردیف</th><th>نام</th><th>شهریه</th><th>هزینه دیگر</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <div class="summary">
+        شهریه: <span id="tuitionCount">0</span> نفر | جمع هزینه: <span id="otherTotal">0</span> تومان
+      </div>
+    </div>
+  </div>
+
+  <!-- Signature -->
+  <div class="section">
+    <div class="section-title">امضای دیجیتال</div>
+    <div class="signature-pad">
+      <canvas id="signatureCanvas"></canvas>
+      <button class="clear-sign" onclick="clearSignature()">✕</button>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn btn-success" onclick="saveClass()">ذخیره کلاس</button>
+    <button class="btn btn-primary" onclick="window.print()">چاپ PDF</button>
+    <button class="btn btn-warning" onclick="exportToExcel()">خروجی اکسل</button>
+    <button class="btn btn-danger" onclick="resetForm()">پاک کردن</button>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    سازنده: <strong>حسین هادی پور</strong> 
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/persian-date@1.1.0/dist/persian-date.min.js"></script>
+<script>
+  const STUDENTS_COUNT = 40;
+  const attendanceTbody = document.querySelector('#attendanceTable tbody');
+  const financeTbody = document.querySelector('#financeTable tbody');
+  let signatureCtx;
+
+  // تاریخ شمسی
+  function updateShamsi() {
+    const greg = document.getElementById('gregorianDate').value;
+    if (!greg) return;
+    try {
+      const pd = new persianDate(new Date(greg));
+      document.getElementById('shamsiDate').textContent = pd.format('dddd D MMMM YYYY');
+    } catch (e) {
+      console.warn("خطا در تبدیل تاریخ شمسی:", e);
+    }
+  }
+
+  // تب‌ها
+  function showTab(tab) {
+    document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+    document.getElementById(tab).style.display = 'block';
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelector(`[onclick="showTab('${tab}')"]`).classList.add('active');
+    if (tab === 'finance') calculateFinance();
+    if (tab === 'attendance') calculateAttendance();
+  }
+
+  // ایجاد ردیف‌ها
+  function createRows() {
+    attendanceTbody.innerHTML = '';
+    financeTbody.innerHTML = '';
+    for (let i = 1; i <= STUDENTS_COUNT; i++) {
+      const nameId = `name_${i}`;
+      attendanceTbody.innerHTML += `
+        <tr>
+          <td>${i}</td>
+          <td><input type="text" class="name-input" id="${nameId}" oninput="syncName(${i})"></td>
+          <td><input type="checkbox" class="present" onchange="toggleAbsent(this, ${i})"></td>
+          <td><input type="checkbox" class="absent" onchange="togglePresent(this, ${i})"></td>
+        </tr>`;
+      financeTbody.innerHTML += `
+        <tr>
+          <td>${i}</td>
+          <td><input type="text" class="name-input" disabled></td>
+          <td><input type="checkbox" class="tuition"></td>
+          <td><input type="text" class="other-cost" placeholder="0" oninput="formatNumber(this); calculateFinance()"></td>
+        </tr>`;
+    }
+  }
+
+  function syncName(i) {
+    const name = document.getElementById(`name_${i}`).value;
+    financeTbody.rows[i-1].cells[1].querySelector('input').value = name;
+  }
+
+  function toggleAbsent(ch, i) {
+    const row = ch.parentElement.parentElement;
+    const absent = row.querySelector('.absent');
+    if (ch.checked) absent.checked = false;
+    calculateAttendance();
+  }
+
+  function togglePresent(ch, i) {
+    const row = ch.parentElement.parentElement;
+    const present = row.querySelector('.present');
+    if (ch.checked) present.checked = false;
+    calculateAttendance();
+  }
+
+  function calculateAttendance() {
+    let present = 0, absent = 0;
+    document.querySelectorAll('#attendanceTable .present:checked').forEach(() => present++);
+    document.querySelectorAll('#attendanceTable .absent:checked').forEach(() => absent++);
+    document.getElementById('presentCount').textContent = present;
+    document.getElementById('absentCount').textContent = absent;
+  }
+
+  function calculateFinance() {
+    let tuition = 0, other = 0;
+    document.querySelectorAll('#financeTable .tuition:checked').forEach(() => tuition++);
+    document.querySelectorAll('#financeTable .other-cost').forEach(inp => {
+      const val = parseInt(inp.value.replace(/[^0-9]/g, '')) || 0;
+      other += val;
+    });
+    document.getElementById('tuitionCount').textContent = tuition;
+    document.getElementById('otherTotal').textContent = other.toLocaleString();
+  }
+
+  function formatNumber(input) {
+    let val = input.value.replace(/[^0-9]/g, '');
+    input.value = val ? Number(val).toLocaleString() : '';
+  }
+
+  // امضا
+  function initSignature() {
+    const canvas = document.getElementById('signatureCanvas');
+    const pad = canvas.parentElement;
+    canvas.width = pad.clientWidth - 4;
+    canvas.height = pad.clientHeight - 4;
+    signatureCtx = canvas.getContext('2d');
+    signatureCtx.strokeStyle = '#000';
+    signatureCtx.lineWidth = 2;
+    signatureCtx.lineCap = 'round';
+
+    let drawing = false;
+
+    const start = (e) => {
+      drawing = true;
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX || e.touches?.[0]?.clientX) - rect.left;
+      const y = (e.clientY || e.touches?.[0]?.clientY) - rect.top;
+      signatureCtx.beginPath();
+      signatureCtx.moveTo(x, y);
+    };
+
+    const draw = (e) => {
+      if (!drawing) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX || e.touches?.[0]?.clientX) - rect.left;
+      const y = (e.clientY || e.touches?.[0]?.clientY) - rect.top;
+      signatureCtx.lineTo(x, y);
+      signatureCtx.stroke();
+    };
+
+    const stop = () => drawing = false;
+
+    canvas.addEventListener('mousedown', start);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stop);
+    canvas.addEventListener('mouseout', stop);
+
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); start(e); });
+    canvas.addEventListener('touchmove', (e) => { e.preventDefault(); draw(e); });
+    canvas.addEventListener('touchend', stop);
+  }
+
+  function clearSignature() {
+    signatureCtx.clearRect(0, 0, signatureCtx.canvas.width, signatureCtx.canvas.height);
+  }
+
+  // ذخیره کلاس
+  function saveClass() {
+    let className = prompt("نام کلاس را وارد کنید (مثلاً: پنجم الف):");
+    if (!className?.trim()) return alert("نام کلاس را وارد کنید.");
+    className = className.trim();
+    const students = [];
+    for (let i = 1; i <= STUDENTS_COUNT; i++) {
+      const name = document.getElementById(`name_${i}`)?.value.trim();
+      if (name) students.push(name);
+    }
+    if (students.length === 0) return alert("حداقل یک نام وارد کنید.");
+    localStorage.setItem(`class_${className}`, JSON.stringify(students));
+    updateClassSelect();
+    document.getElementById('classSelect').value = className;
+    alert(`کلاس "${className}" با ${students.length} دانش‌آموز ذخیره شد.`);
+  }
+
+  // بارگذاری کلاس
+  function loadClass() {
+    const className = document.getElementById('classSelect').value;
+    if (!className) return;
+    const students = JSON.parse(localStorage.getItem(`class_${className}`)) || [];
+    for (let i = 1; i <= STUDENTS_COUNT; i++) {
+      const input = document.getElementById(`name_${i}`);
+      if (input) input.value = students[i-1] || '';
+      syncName(i);
+    }
+    calculateAttendance();
+    calculateFinance();
+  }
+
+  function updateClassSelect() {
+    const select = document.getElementById('classSelect');
+    const current = select.value;
+    select.innerHTML = '<option value="">-- انتخاب یا ایجاد کلاس --</option>';
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('class_')) {
+        const name = key.replace('class_', '');
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        if (name === current) opt.selected = true;
+        select.appendChild(opt);
+      }
+    }
+  }
+
+  // خروجی اکسل — **رفع کامل باگ**
+  function exportToExcel() {
+    try {
+      const data = [];
+      const date = document.getElementById('gregorianDate').value || "نامشخص";
+      const shamsi = document.getElementById('shamsiDate').textContent || "";
+      const teacher = document.getElementById('teacherName').value || "نامشخص";
+      const className = document.getElementById('classSelect').value || "بدون نام";
+
+      // هدر
+      data.push(["فرم حضور و غیاب و پرداخت"]);
+      data.push(["کلاس:", className, "", "تاریخ میلادی:", date]);
+      data.push(["", "", "", "تاریخ شمسی:", shamsi]);
+      data.push(["معلم/مدیر:", teacher]);
+      data.push([]);
+
+      // سرستون
+      data.push(["ردیف", "نام دانش‌آموز", "حاضر", "غایب", "شهریه پرداخت شده", "هزینه دیگر (تومان)"]);
+
+      // داده‌ها
+      for (let i = 1; i <= STUDENTS_COUNT; i++) {
+        const nameInput = document.getElementById(`name_${i}`);
+        if (!nameInput || !nameInput.value.trim()) continue;
+
+        const name = nameInput.value.trim();
+        const present = attendanceTbody.rows[i-1]?.querySelector('.present')?.checked ? "✓" : "";
+        const absent = attendanceTbody.rows[i-1]?.querySelector('.absent')?.checked ? "✓" : "";
+        const tuition = financeTbody.rows[i-1]?.querySelector('.tuition')?.checked ? "✓" : "";
+        const costInput = financeTbody.rows[i-1]?.querySelector('.other-cost');
+        const cost = costInput?.value ? costInput.value : "";
+
+        data.push([i, name, present, absent, tuition, cost]);
+      }
+
+      // ایجاد فایل
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(data);
+
+      // تنظیم عرض ستون‌ها
+      ws['!cols'] = [
+        { wch: 6 },  // ردیف
+        { wch: 20 }, // نام
+        { wch: 8 },  // حاضر
+        { wch: 8 },  // غایب
+        { wch: 12 }, // شهریه
+        { wch: 15 }  // هزینه
+      ];
+
+      XLSX.utils.book_append_sheet(wb, ws, "حضور و غیاب");
+      
+      // دانلود
+      const fileName = `حضور_غیاب_${className}_${date.replace(/-/g, '')}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+      
+      console.log("فایل اکسل با موفقیت ایجاد شد:", fileName);
+    } catch (error) {
+      console.error("خطا در خروجی اکسل:", error);
+      alert("خطا در ایجاد فایل اکسل. لطفاً دوباره تلاش کنید.");
+    }
+  }
+
+  function resetForm() {
+    if (confirm("همه اطلاعات پاک شود؟")) {
+      document.querySelectorAll('input[type="text"], input[type="checkbox"]').forEach(el => {
+        if (el.type === 'checkbox') el.checked = false;
+        else el.value = '';
+      });
+      clearSignature();
+      calculateAttendance();
+      calculateFinance();
+    }
+  }
+
+  // راه‌اندازی
+  window.onload = () => {
+    createRows();
+    initSignature();
+    updateClassSelect();
+    const today = new Date();
+    document.getElementById('gregorianDate').valueAsDate = today;
+    updateShamsi();
+  };
+</script>
+</body>
+</html>
